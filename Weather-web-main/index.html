@@ -1,0 +1,2504 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Weatherly</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Rubik:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+
+      :root {
+        --bg-img: url("https://images.unsplash.com/photo-1501973801540-537f08ccae7b?auto=format&fit=crop&w=1800&q=80");
+        --accent: #00e5ff;
+        --accent-2: #7cfc00;
+        --sun: #ffd95a;
+        --glass: rgba(255, 255, 255, 0.06);
+        --card: rgba(255, 255, 255, 0.06);
+        --muted: rgba(255, 255, 255, 0.75);
+        --text: #eaf6ff;
+        --radius: 16px;
+        --shadow: 0 12px 40px rgba(2, 6, 23, 0.6);
+        --theme-name: "default";
+      }
+      
+      /* Day Card Template Structure:
+      Each day card follows this structure - the JS will create these:
+      <div class="day">
+        <h5>Day Name (e.g., Mon, Tue)</h5>
+        <div class="dtemp">
+          <span class="celsius">Temperature°C</span>
+          <span class="fahren">Temperature°F</span>
+        </div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 6px">Weather Condition</div>
+      </div>
+      */
+      #themeToggle:checked ~ .app {
+        --accent: #ffb86b;
+        --accent-2: #ffd36b;
+        --sun: #ffc857;
+        --card: rgba(0, 0, 0, 0.55);
+        --glass: rgba(255, 255, 255, 0.04);
+        filter: none;
+        --theme-name: "warm";
+      }
+
+
+      #themeOcean:checked ~ .app {
+        --accent: #00c6ff;
+        --accent-2: #0072ff;
+        --sun: #ffd95a;
+        --card: rgba(0, 0, 0, 0.4);
+        --glass: rgba(0, 0, 0, 0.2);
+        --muted: rgba(255, 255, 255, 0.8);
+        --text: #ffffff;
+        --bg-img: url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=80");
+        --theme-name: "ocean";
+      }
+
+
+      #themeForest:checked ~ .app {
+        --accent: #00ff88;
+        --accent-2: #00cc6a;
+        --sun: #ffd95a;
+        --card: rgba(0, 0, 0, 0.4);
+        --glass: rgba(0, 0, 0, 0.2);
+        --muted: rgba(255, 255, 255, 0.8);
+        --text: #ffffff;
+        --bg-img: url("https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1800&q=80");
+        --theme-name: "forest";
+      }
+
+
+      #themeSunset:checked ~ .app {
+        --accent: #ff6b6b;
+        --accent-2: #ffa36b;
+        --sun: #ffd95a;
+        --card: rgba(0, 0, 0, 0.4);
+        --glass: rgba(0, 0, 0, 0.2);
+        --muted: rgba(255, 255, 255, 0.8);
+        --text: #ffffff;
+        --bg-img: url("https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1800&q=80");
+        --theme-name: "sunset";
+      }
+
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        color: var(--text);
+        background: linear-gradient(
+            180deg,
+            rgba(6, 20, 34, 0.55),
+            rgba(4, 12, 20, 0.65)
+          ),
+          var(--bg-img) center/cover no-repeat fixed;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        padding: 28px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 20px;
+      }
+
+
+      input[type="radio"],
+      input[type="checkbox"] {
+        position: absolute;
+        left: -9999px;
+      }
+
+
+      .app {
+        width: min(1200px, 96%);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px) saturate(1.1);
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 22px;
+        align-items: start;
+      }
+
+
+      .topbar {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .logo {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        font-weight: 800;
+        color: #022;
+        font-size: 18px;
+        transform: rotate(-8deg);
+      }
+      .brand h1 {
+        font-size: 18px;
+        margin: 0;
+        letter-spacing: 0.2px;
+        font-family: "Josefin Sans", "Rubik", system-ui, -apple-system,
+          "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-weight: 700;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .brand p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .switch {
+        display: inline-grid;
+        grid-auto-flow: column;
+        gap: 8px;
+        align-items: center;
+      }
+
+
+      .btn {
+        cursor: pointer;
+        font-size: 13px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+        transition: transform 0.18s ease, background 0.18s, box-shadow 0.18s;
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+      .btn:hover {
+        box-shadow: 0 10px 28px rgba(2, 6, 23, 0.5);
+        transform: translateY(-1px);
+      }
+
+
+      #unitToggle:checked + label.unitBtn {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        color: #022;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+      }
+      #themeToggle:checked + label.themeBtn {
+        background: linear-gradient(90deg, var(--accent-2), var(--accent));
+        color: #022;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+      }
+
+
+      .hero {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        border-radius: var(--radius);
+        padding: 26px;
+        box-shadow: 0 8px 30px rgba(2, 6, 23, 0.4);
+      }
+
+
+      .city-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .city-tabs label {
+        cursor: pointer;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      #city-delhi:checked ~ .app .city-tabs label[for="city-delhi"],
+      #city-mumbai:checked ~ .app .city-tabs label[for="city-mumbai"],
+      #city-london:checked ~ .app .city-tabs label[for="city-london"],
+      #city-ny:checked ~ .app .city-tabs label[for="city-ny"],
+      #city-haryana:checked ~ .app .city-tabs label[for="city-haryana"],
+      #city-gurugram:checked ~ .app .city-tabs label[for="city-gurugram"],
+      #city-current-location:checked ~ .app .city-tabs label[for="city-current-location"] {
+        color: #022;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.35);
+      }
+
+
+      .city-panel {
+        display: block;
+        transition: all 0.28s ease;
+      }
+
+      .city-panel {
+        display: none;
+      }
+      #city-delhi:checked ~ .app .city-panel.delhi {
+        display: block;
+      }
+      #city-mumbai:checked ~ .app .city-panel.mumbai {
+        display: block;
+      }
+      #city-london:checked ~ .app .city-panel.london {
+        display: block;
+      }
+      #city-ny:checked ~ .app .city-panel.ny {
+        display: block;
+      }
+      #city-haryana:checked ~ .app .city-panel.haryana {
+        display: block;
+      }
+      #city-gurugram:checked ~ .app .city-panel.gurugram {
+        display: block;
+      }
+      #city-current-location:checked ~ .app .city-panel.current-location {
+        display: block;
+      }
+      .city-panel .main-row {
+        display: flex;
+        gap: 22px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .city-info {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .weather-card {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.03),
+          rgba(255, 255, 255, 0.02)
+        );
+        padding: 18px;
+        border-radius: 14px;
+        min-width: 320px;
+        flex: 1;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .weather-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      }
+
+      .temp-block {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .temp-main {
+        font-size: 56px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--accent);
+        letter-spacing: -1px;
+      }
+      .temp-sub {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+
+      .temp .celsius {
+        display: inline;
+      }
+      .temp .fahren {
+        display: none;
+      }
+      #unitToggle:checked ~ .app .temp .celsius {
+        display: none;
+      }
+      #unitToggle:checked ~ .app .temp .fahren {
+        display: inline;
+        color: var(--accent-2);
+      }
+
+
+      .weather-icon {
+        width: 130px;
+        height: 110px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+
+      .mini-list {
+        display: flex;
+        gap: 12px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .mini {
+        background: var(--glass);
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        color: var(--muted);
+        min-width: 92px;
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+      }
+
+
+      .hourly {
+        margin-top: 18px;
+        padding: 10px;
+        display: flex;
+        overflow-x: auto;
+        gap: 12px;
+        scroll-snap-type: x mandatory;
+      }
+      .hour {
+        flex: 0 0 auto;
+        width: 86px;
+        padding: 12px;
+        border-radius: 12px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        scroll-snap-align: center;
+      }
+      .hour h4 {
+        font-size: 13px;
+        margin-bottom: 6px;
+        color: var(--muted);
+      }
+      .hour .htemp {
+        font-weight: 700;
+        font-size: 16px;
+        color: var(--accent);
+      }
+
+
+      .week {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .day {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        padding: 12px;
+        border-radius: 12px;
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        transition: transform 0.18s ease, box-shadow 0.18s;
+      }
+      .day:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 28px rgba(2, 6, 23, 0.35);
+      }
+      .day h5 {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .day .dtemp {
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--accent);
+        margin-top: 6px;
+      }
+
+
+      .sidebar {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .search {
+        background: var(--glass);
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.035);
+      }
+      .search input[type="text"] {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 10px;
+        outline: none;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .search input[type="text"]::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+      }
+      .search .go {
+        white-space: nowrap;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        color: #022;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.35);
+      }
+      .search input[type="text"]:focus {
+        border-color: rgba(255, 255, 255, 0.2);
+        box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.15);
+      }
+      .city-input {
+        flex: 1;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .city-input label {
+        font-size: 13px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid rgba(255, 255, 255, 0.02);
+      }
+      
+      #city-delhi:checked ~ .app .city-input label[for="city-delhi"],
+      #city-mumbai:checked ~ .app .city-input label[for="city-mumbai"],
+      #city-london:checked ~ .app .city-input label[for="city-london"],
+      #city-ny:checked ~ .app .city-input label[for="city-ny"],
+      #city-haryana:checked ~ .app .city-input label[for="city-haryana"],
+      #city-gurugram:checked ~ .app .city-input label[for="city-gurugram"],
+      #city-current-location:checked ~ .app .city-input label[for="city-current-location"] {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        color: #022;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      }
+
+      .widgets {
+        display: grid;
+        gap: 12px;
+      }
+      .widget {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      .widget:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+      }
+      .widget h4 {
+        margin: 0 0 8px 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .widget p {
+        margin: 0;
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--text);
+      }
+
+
+      .theme-selector {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .theme-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .theme-btn:hover {
+        transform: scale(1.1);
+      }
+      .theme-default {
+        background: linear-gradient(135deg, #00e5ff, #7cfc00);
+      }
+      .theme-warm {
+        background: linear-gradient(135deg, #ffb86b, #ffd36b);
+      }
+      .theme-ocean {
+        background: linear-gradient(135deg, #00c6ff, #0072ff);
+      }
+      .theme-forest {
+        background: linear-gradient(135deg, #00ff88, #00cc6a);
+      }
+      .theme-sunset {
+        background: linear-gradient(135deg, #ff6b6b, #ffa36b);
+      }
+      #themeToggle:checked ~ .app .theme-btn.theme-warm,
+      #themeOcean:checked ~ .app .theme-btn.theme-ocean,
+      #themeForest:checked ~ .app .theme-btn.theme-forest,
+      #themeSunset:checked ~ .app .theme-btn.theme-sunset {
+        border-color: white;
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+
+
+      .footer {
+        grid-column: 1/-1;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 13px;
+        padding-top: 6px;
+      }
+
+
+      @media (max-width: 980px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .weather-card {
+          min-width: 100%;
+        }
+        .week {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      @media (max-width: 560px) {
+        .temp-main {
+          font-size: 44px;
+        }
+        .week {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .brand h1 {
+          font-size: 16px;
+        }
+      }
+
+
+      .sun-rot {
+        animation: rotate 8s linear infinite;
+        transform-origin: center;
+        filter: drop-shadow(0 0 8px rgba(255, 217, 90, 0.6));
+      }
+      @keyframes rotate {
+        0% {
+          transform: rotate(0);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .cloud-float {
+        animation: float 4s ease-in-out infinite;
+      }
+      @keyframes float {
+        0% {
+          transform: translateY(0) translateX(0);
+        }
+        50% {
+          transform: translateY(-8px) translateX(2px);
+        }
+        100% {
+          transform: translateY(0) translateX(0);
+        }
+      }
+
+      .ray {
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.6;
+          filter: blur(1px);
+        }
+        50% {
+          opacity: 1;
+          filter: blur(0);
+        }
+      }
+
+      
+      .weather-card {
+        transition: all 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+      }
+      .weather-card:hover {
+        transform: translateY(-6px) scale(1.02);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+        filter: brightness(1.05);
+      }
+
+      
+      .temp-main {
+        animation: tempPulse 3s ease-in-out infinite;
+      }
+      @keyframes tempPulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.03);
+        }
+      }
+
+      
+      .btn, .theme-btn {
+        background-size: 200% 200%;
+        animation: gradientShift 3s ease infinite;
+      }
+      @keyframes gradientShift {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+
+    <input type="checkbox" id="themeToggle" />
+    <input type="checkbox" id="unitToggle" />
+    <input type="radio" name="city" id="city-delhi" checked />
+    <input type="radio" name="city" id="city-mumbai" />
+    <input type="radio" name="city" id="city-london" />
+    <input type="radio" name="city" id="city-ny" />
+    <input type="radio" name="city" id="city-haryana" />
+    <input type="radio" name="city" id="city-gurugram" />
+    <input type="radio" name="city" id="city-current-location" />
+
+
+    <input type="radio" name="theme" id="themeDefault" checked />
+    <input type="radio" name="theme" id="themeOcean" />
+    <input type="radio" name="theme" id="themeForest" />
+    <input type="radio" name="theme" id="themeSunset" />
+
+
+    <div class="app">
+
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">W</div>
+          <div>
+            <h1>Weatherly</h1>
+            <p>Beautiful, fast, and readable weather at a glance</p>
+          </div>
+        </div>
+
+        <div class="controls">
+
+          <div class="switch">
+            <label for="unitToggle" class="btn unitBtn" title="Toggle °C / °F"
+              >°C / °F</label
+            >
+          </div>
+
+
+
+        </div>
+      </div>
+
+
+      <section class="hero">
+
+        <div class="city-tabs">
+          <label for="city-delhi">New Delhi</label>
+          <label for="city-mumbai">Mumbai</label>
+          <label for="city-london">Punjab</label>
+          <label for="city-ny">Bangalore</label>
+          <label for="city-haryana">Haryana</label>
+          <label for="city-gurugram">Gurugram</label>
+          <label for="city-current-location">Current Location</label>
+        </div>
+
+
+
+        <div class="city-panel delhi">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      New Delhi
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >32<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >90<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">Tue, 28 Oct • Sunny</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">48%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          12 km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          1015 hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
+                <div class="weather-icon" aria-hidden="true">
+
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g class="sun-rot">
+                      <circle cx="32" cy="30" r="14" fill="url(#g1)" />
+                      <g class="ray">
+                        <line
+                          x1="32"
+                          y1="10"
+                          x2="32"
+                          y2="5"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="52"
+                          y1="30"
+                          x2="57"
+                          y2="30"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="32"
+                          y1="50"
+                          x2="32"
+                          y2="55"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="12"
+                          y1="30"
+                          x2="7"
+                          y2="30"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="45"
+                          y1="17"
+                          x2="48"
+                          y2="14"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="45"
+                          y1="43"
+                          x2="48"
+                          y2="46"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="19"
+                          y1="43"
+                          x2="16"
+                          y2="46"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="19"
+                          y1="17"
+                          x2="16"
+                          y2="14"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                      </g>
+                      <defs>
+                        <linearGradient id="g1" x1="0" x2="1">
+                          <stop offset="0" stop-color="#ffd95a" />
+                          <stop offset="1" stop-color="#ffc857" />
+                        </linearGradient>
+                      </defs>
+                    </g>
+                    <g class="cloud-float" transform="translate(48,34)">
+                      <ellipse
+                        cx="26"
+                        cy="10"
+                        rx="28"
+                        ry="12"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="8"
+                        cy="14"
+                        rx="10"
+                        ry="8"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="44"
+                        cy="14"
+                        rx="8"
+                        ry="6"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <rect
+                        x="0"
+                        y="18"
+                        width="52"
+                        height="6"
+                        rx="3"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+
+          <div
+            class="hourly"
+            role="list"
+            aria-label="Hourly forecast for New Delhi"
+          >
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">26°C</span>
+                <span class="fahren">90°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Sunny</div>
+            </div>
+            <div class="hour">
+              <h4>10 AM</h4>
+              <div class="htemp">
+                <span class="celsius">37°C</span>
+                <span class="fahren">93°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Hot</div>
+            </div>
+            <div class="hour">
+              <h4>12 PM</h4>
+              <div class="htemp">
+                <span class="celsius">26°C</span>
+                <span class="fahren">97°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+            <div class="hour">
+              <h4>3 PM</h4>
+              <div class="htemp">
+                <span class="celsius">25°C</span>
+                <span class="fahren">95°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Sunny</div>
+            </div>
+            <div class="hour">
+              <h4>6 PM</h4>
+              <div class="htemp">
+                <span class="celsius">21°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+          </div>
+
+
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>Tue</h5>
+              <div class="dtemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Wed</h5>
+              <div class="dtemp">
+                <span class="celsius">27°C</span>
+                <span class="fahren">80°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+            <div class="day">
+              <h5>Thu</h5>
+              <div class="dtemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Sunny
+              </div>
+            </div>
+            <div class="day">
+              <h5>Fri</h5>
+              <div class="dtemp">
+                <span class="celsius">31°C</span>
+                <span class="fahren">88°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Clear
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sat</h5>
+              <div class="dtemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sun</h5>
+              <div class="dtemp">
+                <span class="celsius">26°C</span>
+                <span class="fahren">79°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Rain
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="city-panel mumbai">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      Mumbai
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >28<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >82<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">Tue, 28 Oct • Humid</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">78%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          15 km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          1012 hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="weather-icon" aria-hidden="true">
+
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g class="cloud-float">
+                      <ellipse
+                        cx="40"
+                        cy="20"
+                        rx="32"
+                        ry="14"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="18"
+                        cy="24"
+                        rx="12"
+                        ry="10"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="62"
+                        cy="24"
+                        rx="10"
+                        ry="8"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <rect
+                        x="10"
+                        y="28"
+                        width="60"
+                        height="8"
+                        rx="4"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="hourly" role="list">
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Cloudy</div>
+            </div>
+            <div class="hour">
+              <h4>10 AM</h4>
+              <div class="htemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Humid</div>
+            </div>
+            <div class="hour">
+              <h4>12 PM</h4>
+              <div class="htemp">
+                <span class="celsius">31°C</span>
+                <span class="fahren">88°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Cloudy</div>
+            </div>
+            <div class="hour">
+              <h4>3 PM</h4>
+              <div class="htemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Showers</div>
+            </div>
+            <div class="hour">
+              <h4>6 PM</h4>
+              <div class="htemp">
+                <span class="celsius">27°C</span>
+                <span class="fahren">80°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Rain</div>
+            </div>
+          </div>
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>Tue</h5>
+              <div class="dtemp">
+                <span class="celsius">27°C</span>
+                <span class="fahren">80°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Rain
+              </div>
+            </div>
+            <div class="day">
+              <h5>Wed</h5>
+              <div class="dtemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+            <div class="day">
+              <h5>Thu</h5>
+              <div class="dtemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Fri</h5>
+              <div class="dtemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Humid
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sat</h5>
+              <div class="dtemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Rain
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sun</h5>
+              <div class="dtemp">
+                <span class="celsius">27°C</span>
+                <span class="fahren">80°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="city-panel london">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      Punjab
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >14<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >57<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">Tue, 28 Oct • Overcast</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">82%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          18 km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          1008 hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="weather-icon" aria-hidden="true">
+
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g class="cloud-float">
+                      <ellipse
+                        cx="40"
+                        cy="20"
+                        rx="32"
+                        ry="14"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="18"
+                        cy="24"
+                        rx="12"
+                        ry="10"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="62"
+                        cy="24"
+                        rx="10"
+                        ry="8"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <rect
+                        x="10"
+                        y="28"
+                        width="60"
+                        height="8"
+                        rx="4"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                    </g>
+
+                    <g fill="#00e5ff">
+                      <path
+                        d="M30 50 Q32 54 34 50 Q36 54 38 50 L38 60 L30 60 Z"
+                      />
+                      <path
+                        d="M50 50 Q52 54 54 50 Q56 54 58 50 L58 60 L50 60 Z"
+                      />
+                      <path
+                        d="M70 50 Q72 54 74 50 Q76 54 78 50 L78 60 L70 60 Z"
+                      />
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="hourly" role="list">
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">14°C</span>
+                <span class="fahren">57°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Rain</div>
+            </div>
+            <div class="hour">
+              <h4>10 AM</h4>
+              <div class="htemp">
+                <span class="celsius">15°C</span>
+                <span class="fahren">59°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Drizzle</div>
+            </div>
+            <div class="hour">
+              <h4>12 PM</h4>
+              <div class="htemp">
+                <span class="celsius">16°C</span>
+                <span class="fahren">61°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Cloudy</div>
+            </div>
+            <div class="hour">
+              <h4>3 PM</h4>
+              <div class="htemp">
+                <span class="celsius">15°C</span>
+                <span class="fahren">59°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Showers</div>
+            </div>
+            <div class="hour">
+              <h4>6 PM</h4>
+              <div class="htemp">
+                <span class="celsius">13°C</span>
+                <span class="fahren">55°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Rain</div>
+            </div>
+          </div>
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>Tue</h5>
+              <div class="dtemp">
+                <span class="celsius">13°C</span>
+                <span class="fahren">55°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Rain
+              </div>
+            </div>
+            <div class="day">
+              <h5>Wed</h5>
+              <div class="dtemp">
+                <span class="celsius">14°C</span>
+                <span class="fahren">57°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Drizzle
+              </div>
+            </div>
+            <div class="day">
+              <h5>Thu</h5>
+              <div class="dtemp">
+                <span class="celsius">16°C</span>
+                <span class="fahren">61°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Fri</h5>
+              <div class="dtemp">
+                <span class="celsius">17°C</span>
+                <span class="fahren">63°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sat</h5>
+              <div class="dtemp">
+                <span class="celsius">15°C</span>
+                <span class="fahren">59°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sun</h5>
+              <div class="dtemp">
+                <span class="celsius">14°C</span>
+                <span class="fahren">57°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Rain
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="city-panel ny">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      Bangalore
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >20<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >68<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">Tue, 28 Oct • Clear</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">65%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          10 km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          1016 hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="weather-icon" aria-hidden="true">
+
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+
+                    <circle cx="32" cy="30" r="12" fill="#ffd95a" />
+                    <circle cx="38" cy="26" r="10" fill="#022" />
+
+                    <circle cx="70" cy="20" r="1.5" fill="#fff" />
+                    <circle cx="85" cy="35" r="1" fill="#fff" />
+                    <circle cx="65" cy="45" r="1.2" fill="#fff" />
+                    <circle cx="95" cy="25" r="1" fill="#fff" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="hourly" role="list">
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">20°C</span>
+                <span class="fahren">68°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+            <div class="hour">
+              <h4>10 AM</h4>
+              <div class="htemp">
+                <span class="celsius">22°C</span>
+                <span class="fahren">72°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Sunny</div>
+            </div>
+            <div class="hour">
+              <h4>12 PM</h4>
+              <div class="htemp">
+                <span class="celsius">24°C</span>
+                <span class="fahren">75°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+            <div class="hour">
+              <h4>3 PM</h4>
+              <div class="htemp">
+                <span class="celsius">23°C</span>
+                <span class="fahren">73°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="hour">
+              <h4>6 PM</h4>
+              <div class="htemp">
+                <span class="celsius">19°C</span>
+                <span class="fahren">66°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+          </div>
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>Tue</h5>
+              <div class="dtemp">
+                <span class="celsius">21°C</span>
+                <span class="fahren">70°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Sunny
+              </div>
+            </div>
+            <div class="day">
+              <h5>Wed</h5>
+              <div class="dtemp">
+                <span class="celsius">23°C</span>
+                <span class="fahren">73°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Clear
+              </div>
+            </div>
+            <div class="day">
+              <h5>Thu</h5>
+              <div class="dtemp">
+                <span class="celsius">19°C</span>
+                <span class="fahren">66°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Fri</h5>
+              <div class="dtemp">
+                <span class="celsius">18°C</span>
+                <span class="fahren">64°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sat</h5>
+              <div class="dtemp">
+                <span class="celsius">20°C</span>
+                <span class="fahren">68°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sun</h5>
+              <div class="dtemp">
+                <span class="celsius">22°C</span>
+                <span class="fahren">72°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Sunny
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="city-panel haryana">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      Haryana
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >30<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >86<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">Tue, 28 Oct • Partly Cloudy</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">55%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          14 km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          1014 hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="weather-icon" aria-hidden="true">
+
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g class="sun-rot">
+                      <circle cx="25" cy="25" r="10" fill="url(#g2)" />
+                      <g class="ray">
+                        <line
+                          x1="25"
+                          y1="10"
+                          x2="25"
+                          y2="5"
+                          stroke="url(#g2)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="40"
+                          y1="25"
+                          x2="45"
+                          y2="25"
+                          stroke="url(#g2)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="25"
+                          y1="40"
+                          x2="25"
+                          y2="45"
+                          stroke="url(#g2)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="10"
+                          y1="25"
+                          x2="5"
+                          y2="25"
+                          stroke="url(#g2)"
+                          stroke-width="2"
+                        />
+                      </g>
+                      <defs>
+                        <linearGradient id="g2" x1="0" x2="1">
+                          <stop offset="0" stop-color="#ffd95a" />
+                          <stop offset="1" stop-color="#ffc857" />
+                        </linearGradient>
+                      </defs>
+                    </g>
+                    <g class="cloud-float" transform="translate(40,30)">
+                      <ellipse
+                        cx="26"
+                        cy="10"
+                        rx="28"
+                        ry="12"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="8"
+                        cy="14"
+                        rx="10"
+                        ry="8"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="44"
+                        cy="14"
+                        rx="8"
+                        ry="6"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <rect
+                        x="0"
+                        y="18"
+                        width="52"
+                        height="6"
+                        rx="3"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="hourly" role="list">
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="hour">
+              <h4>10 AM</h4>
+              <div class="htemp">
+                <span class="celsius">32°C</span>
+                <span class="fahren">90°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Sunny</div>
+            </div>
+            <div class="hour">
+              <h4>12 PM</h4>
+              <div class="htemp">
+                <span class="celsius">34°C</span>
+                <span class="fahren">93°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+            <div class="hour">
+              <h4>3 PM</h4>
+              <div class="htemp">
+                <span class="celsius">33°C</span>
+                <span class="fahren">91°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="hour">
+              <h4>6 PM</h4>
+              <div class="htemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+          </div>
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>Tue</h5>
+              <div class="dtemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Wed</h5>
+              <div class="dtemp">
+                <span class="celsius">31°C</span>
+                <span class="fahren">88°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Sunny
+              </div>
+            </div>
+            <div class="day">
+              <h5>Thu</h5>
+              <div class="dtemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Fri</h5>
+              <div class="dtemp">
+                <span class="celsius">27°C</span>
+                <span class="fahren">80°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sat</h5>
+              <div class="dtemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sun</h5>
+              <div class="dtemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Sunny
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="city-panel gurugram">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      Gurugram
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >31<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >88<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">Tue, 28 Oct • Hazy</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">60%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          8 km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          1013 hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="weather-icon" aria-hidden="true">
+
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g class="cloud-float">
+                      <ellipse
+                        cx="40"
+                        cy="20"
+                        rx="32"
+                        ry="14"
+                        fill="rgba(255,255,255,0.7)"
+                      />
+                      <ellipse
+                        cx="18"
+                        cy="24"
+                        rx="12"
+                        ry="10"
+                        fill="rgba(255,255,255,0.7)"
+                      />
+                      <ellipse
+                        cx="62"
+                        cy="24"
+                        rx="10"
+                        ry="8"
+                        fill="rgba(255,255,255,0.7)"
+                      />
+                      <rect
+                        x="10"
+                        y="28"
+                        width="60"
+                        height="8"
+                        rx="4"
+                        fill="rgba(255,255,255,0.7)"
+                      />
+                    </g>
+
+                    <circle
+                      cx="30"
+                      cy="30"
+                      r="8"
+                      fill="rgba(255,255,255,0.4)"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="hourly" role="list">
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">31°C</span>
+                <span class="fahren">88°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Hazy</div>
+            </div>
+            <div class="hour">
+              <h4>10 AM</h4>
+              <div class="htemp">
+                <span class="celsius">33°C</span>
+                <span class="fahren">91°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Hazy</div>
+            </div>
+            <div class="hour">
+              <h4>12 PM</h4>
+              <div class="htemp">
+                <span class="celsius">35°C</span>
+                <span class="fahren">95°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Hazy</div>
+            </div>
+            <div class="hour">
+              <h4>3 PM</h4>
+              <div class="htemp">
+                <span class="celsius">34°C</span>
+                <span class="fahren">93°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="hour">
+              <h4>6 PM</h4>
+              <div class="htemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">Clear</div>
+            </div>
+          </div>
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>Tue</h5>
+              <div class="dtemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Hazy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Wed</h5>
+              <div class="dtemp">
+                <span class="celsius">32°C</span>
+                <span class="fahren">90°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Hazy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Thu</h5>
+              <div class="dtemp">
+                <span class="celsius">29°C</span>
+                <span class="fahren">84°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Clear
+              </div>
+            </div>
+            <div class="day">
+              <h5>Fri</h5>
+              <div class="dtemp">
+                <span class="celsius">28°C</span>
+                <span class="fahren">82°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Showers
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sat</h5>
+              <div class="dtemp">
+                <span class="celsius">30°C</span>
+                <span class="fahren">86°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Partly Cloudy
+              </div>
+            </div>
+            <div class="day">
+              <h5>Sun</h5>
+              <div class="dtemp">
+                <span class="celsius">31°C</span>
+                <span class="fahren">88°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                Hazy
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <aside class="sidebar">
+
+        <div class="search">
+          <div class="city-input">
+            <input
+              type="text"
+              placeholder="Search for a city..."
+              id="searchInput"
+            />
+            <button class="go" onclick="searchCity()">Search</button>
+          </div>
+        </div>
+
+
+        <div class="widgets">
+          <div class="widget">
+            <h4>UV Index</h4>
+            <p>Moderate (4)</p>
+          </div>
+          <div class="widget">
+            <h4>Sunrise & Sunset</h4>
+            <p>06:12 AM • 06:45 PM</p>
+          </div>
+          <div class="widget">
+            <h4>Visibility</h4>
+            <p>10 km</p>
+          </div>
+          <div class="widget">
+            <h4>Feels Like</h4>
+            <p>
+              <span class="celsius">34°C</span>
+              <span class="fahren">93°F</span>
+            </p>
+          </div>
+        </div>
+      </aside>
+
+
+      <div class="footer">
+        <p>Weatherly &copy; 2025</p>
+      </div>
+    </div>
+
+        <div class="city-panel current-location">
+          <div class="main-row">
+            <div class="city-info">
+              <div class="weather-card">
+
+                <div class="temp-block">
+                  <div>
+                    <div
+                      class="city-name"
+                      style="font-weight: 700; font-size: 18px"
+                    >
+                      Current Location
+                    </div>
+                    <div class="temp" style="margin-top: 6px">
+                      <span class="temp-main"
+                        ><span class="celsius"
+                          >--<span style="font-size: 18px">°C</span></span
+                        >
+                        <span class="fahren"
+                          >--<span style="font-size: 18px">°F</span></span
+                        ></span
+                      >
+                      <div class="temp-sub">--</div>
+                    </div>
+                    <div class="mini-list" style="margin-top: 10px">
+                      <div class="mini">
+                        Humidity
+                        <div style="font-weight: 700; margin-top: 6px">--%</div>
+                      </div>
+                      <div class="mini">
+                        Wind
+                        <div style="font-weight: 700; margin-top: 6px">
+                          -- km/h
+                        </div>
+                      </div>
+                      <div class="mini">
+                        Pressure
+                        <div style="font-weight: 700; margin-top: 6px">
+                          -- hPa
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
+                <div class="weather-icon" aria-hidden="true">
+                  <svg
+                    width="120"
+                    height="88"
+                    viewBox="0 0 120 88"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g class="sun-rot">
+                      <circle cx="32" cy="30" r="14" fill="url(#g1)" />
+                      <g class="ray">
+                        <line
+                          x1="32"
+                          y1="10"
+                          x2="32"
+                          y2="5"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="52"
+                          y1="30"
+                          x2="57"
+                          y2="30"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="32"
+                          y1="50"
+                          x2="32"
+                          y2="55"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="12"
+                          y1="30"
+                          x2="7"
+                          y2="30"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="45"
+                          y1="17"
+                          x2="48"
+                          y2="14"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="45"
+                          y1="43"
+                          x2="48"
+                          y2="46"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="19"
+                          y1="43"
+                          x2="16"
+                          y2="46"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                        <line
+                          x1="19"
+                          y1="17"
+                          x2="16"
+                          y2="14"
+                          stroke="url(#g1)"
+                          stroke-width="2"
+                        />
+                      </g>
+                      <defs>
+                        <linearGradient id="g1" x1="0" x2="1">
+                          <stop offset="0" stop-color="#ffd95a" />
+                          <stop offset="1" stop-color="#ffc857" />
+                        </linearGradient>
+                      </defs>
+                    </g>
+                    <g class="cloud-float" transform="translate(48,34)">
+                      <ellipse
+                        cx="26"
+                        cy="10"
+                        rx="28"
+                        ry="12"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="8"
+                        cy="14"
+                        rx="10"
+                        ry="8"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <ellipse
+                        cx="44"
+                        cy="14"
+                        rx="8"
+                        ry="6"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                      <rect
+                        x="0"
+                        y="18"
+                        width="52"
+                        height="6"
+                        rx="3"
+                        fill="rgba(255,255,255,0.92)"
+                      />
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+
+          <div
+            class="hourly"
+            role="list"
+            aria-label="Hourly forecast for Current Location"
+          >
+            <div class="hour" role="listitem">
+              <h4>Now</h4>
+              <div class="htemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">--</div>
+            </div>
+            <div class="hour">
+              <h4>--</h4>
+              <div class="htemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">--</div>
+            </div>
+            <div class="hour">
+              <h4>--</h4>
+              <div class="htemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">--</div>
+            </div>
+            <div class="hour">
+              <h4>--</h4>
+              <div class="htemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">--</div>
+            </div>
+            <div class="hour">
+              <h4>--</h4>
+              <div class="htemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">--</div>
+            </div>
+          </div>
+
+
+          <div class="week" aria-label="7-day forecast">
+            <div class="day">
+              <h5>--</h5>
+              <div class="dtemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                --
+              </div>
+            </div>
+            <div class="day">
+              <h5>--</h5>
+              <div class="dtemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                --
+              </div>
+            </div>
+            <div class="day">
+              <h5>--</h5>
+              <div class="dtemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                --
+              </div>
+            </div>
+            <div class="day">
+              <h5>--</h5>
+              <div class="dtemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                --
+              </div>
+            </div>
+            <div class="day">
+              <h5>--</h5>
+              <div class="dtemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                --
+              </div>
+            </div>
+            <div class="day">
+              <h5>--</h5>
+              <div class="dtemp">
+                <span class="celsius">--°C</span>
+                <span class="fahren">--°F</span>
+              </div>
+              <div
+                style="font-size: 12px; color: var(--muted); margin-top: 6px"
+              >
+                --
+              </div>
+            </div>
+          </div>
+        </div>
+
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
